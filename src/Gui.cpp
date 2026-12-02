@@ -188,21 +188,171 @@ struct GuiInput::Impl {
     Vector2f P(float x, float y) const { return {org.x + x * sc, org.y + y * sc}; }
     void lr(float x, float y, float w, float h, Color c) { fillRect(P(x, y).x, P(x, y).y, w * sc, h * sc, tint(c)); }
 
-    struct Look {
-        float w, h;
-        Color color;
-        const char* letter;
-    };
+    void lc(float x, float y, float r, Color c) { fillEllipse(P(x, y).x, P(x, y).y, r * sc, r * sc, tint(c)); }
+    void le(float x, float y, float rx, float ry, Color c) { fillEllipse(P(x, y).x, P(x, y).y, rx * sc, ry * sc, tint(c)); }
+    void lp(std::initializer_list<Vector2f> pts, Color c) {
+        std::vector<Vector2f> v;
+        for (const auto& p : pts) v.push_back(P(p.x, p.y));
+        fillPoly(v, tint(c));
+    }
 
-    static Look lookOf(const std::string& kind, bool enraged) {
-        if (kind == "Warrior") return {70, 92, Color(62, 105, 200), "W"};
-        if (kind == "Mage") return {60, 96, Color(125, 75, 205), "M"};
-        if (kind == "Healer") return {60, 92, Color(90, 185, 120), "H"};
-        if (kind == "Goblin") return {60, 70, Color(95, 170, 80), "G"};
-        if (kind == "Skeleton") return {52, 96, Color(215, 212, 195), "S"};
-        if (kind == "Dark Priest") return {70, 100, Color(78, 42, 120), "P"};
-        if (kind == "Dragon") return {150, 150, enraged ? Color(225, 70, 35) : Color(180, 45, 50), "D"};
-        return {60, 80, Color(150, 150, 150), "?"};
+    void goblin() {
+        const Color skin(95, 170, 80), dark(60, 120, 55);
+        lr(-14, -22, 10, 22, dark);
+        lr(4, -22, 10, 22, dark);
+        le(0, -42, 22, 24, skin);
+        lp({{-16, -80}, {-46, -92}, {-17, -66}}, skin);
+        lp({{16, -80}, {46, -92}, {17, -66}}, skin);
+        lc(0, -76, 20, skin);
+        lc(-8, -78, 4.5f, Color(255, 230, 80));
+        lc(8, -78, 4.5f, Color(255, 230, 80));
+        lc(-8, -78, 2, Color(20, 20, 20));
+        lc(8, -78, 2, Color(20, 20, 20));
+        lr(-9, -66, 18, 4, Color(50, 25, 25));
+        lp({{-6, -66}, {-3, -66}, {-4.5f, -61}}, Color(250, 250, 240));
+        lp({{3, -66}, {6, -66}, {4.5f, -61}}, Color(250, 250, 240));
+        lr(30, -74, 8, 52, Color(110, 75, 40));
+        lc(34, -76, 11, Color(95, 65, 35));
+        lr(22, -52, 14, 8, skin);
+    }
+
+    void skeleton() {
+        const Color bone(235, 232, 215);
+        lr(-12, -24, 6, 24, bone);
+        lr(6, -24, 6, 24, bone);
+        lr(-15, -34, 30, 10, bone);
+        lr(-4, -74, 8, 42, bone);
+        for (int i = 0; i < 3; ++i) lr(-20, -72 + i * 11.f, 40, 5, bone);
+        lr(-33, -72, 6, 38, bone);
+        lr(27, -72, 6, 38, bone);
+        lc(0, -92, 17, bone);
+        lr(-10, -80, 20, 8, bone);
+        for (int i = 0; i < 4; ++i) lr(-8 + i * 5.f, -78, 1.5f, 5, Color(60, 60, 60));
+        lc(-7, -94, 5.5f, Color(20, 20, 30));
+        lc(7, -94, 5.5f, Color(20, 20, 30));
+        lc(-7, -94, 2, Color(220, 60, 60));
+        lc(7, -94, 2, Color(220, 60, 60));
+        lp({{0, -88}, {-3, -83}, {3, -83}}, Color(40, 40, 40));
+        lr(37, -108, 5, 52, Color(190, 195, 210));
+        lr(31, -58, 17, 4, Color(120, 90, 50));
+    }
+
+    void priest() {
+        lp({{-16, -88}, {16, -88}, {36, 0}, {-36, 0}}, Color(78, 42, 120));
+        lr(-36, -7, 72, 7, Color(190, 150, 60));
+        lr(-3, -86, 6, 80, Color(120, 70, 170));
+        lc(0, -94, 20, Color(52, 28, 88));
+        lc(0, -92, 13, Color(8, 6, 14));
+        const float glow = 0.6f + 0.4f * std::sin(time * 5.f);
+        auto eye = Color(255, static_cast<std::uint8_t>(60 + 60 * glow), 60);
+        lc(-5, -93, 3, eye);
+        lc(5, -93, 3, eye);
+        lr(-30, -74, 12, 30, Color(60, 32, 98));
+        lr(18, -74, 12, 30, Color(60, 32, 98));
+        lr(42, -122, 5, 122, Color(100, 70, 40));
+        lc(44.5f, -128, 9 + glow * 2, Color(230, 60, 200));
+        lc(44.5f, -128, 4, Color(255, 200, 255));
+    }
+
+    void dragon(bool enraged) {
+        const Color body = enraged ? Color(215, 55, 30) : Color(170, 38, 45);
+        const Color belly(235, 180, 100);
+        const Color wing = enraged ? Color(150, 25, 25) : Color(120, 28, 60);
+        if (enraged && !ghost) {
+            const float pulse = 0.5f + 0.5f * std::sin(time * 6.f);
+            lc(0, -70, 100 + pulse * 10, Color(255, 120, 20, static_cast<std::uint8_t>(40 + pulse * 40)));
+        }
+        lp({{-30, -40}, {-120, -8}, {-100, -30}, {-60, -4}}, body);
+        lp({{-20, -112}, {-110, -190}, {-95, -120}, {-70, -96}}, wing);
+        lp({{20, -112}, {110, -190}, {95, -120}, {70, -96}}, wing);
+        le(0, -60, 50, 54, body);
+        le(0, -50, 29, 40, belly);
+        for (int i = 0; i < 4; ++i) lr(-22 + i * 14.f, -48 + i * 1.f, 20, 2, Color(200, 140, 70));
+        lr(-36, -16, 20, 16, body);
+        lr(16, -16, 20, 16, body);
+        lr(-38, -4, 24, 5, Color(240, 235, 220));
+        lr(14, -4, 24, 5, Color(240, 235, 220));
+        lr(-15, -130, 30, 40, body);
+        lc(0, -138, 27, body);
+        lr(8, -132, 40, 20, body);
+        lp({{-14, -158}, {-26, -190}, {-2, -160}}, Color(240, 225, 190));
+        lp({{8, -160}, {22, -192}, {20, -158}}, Color(240, 225, 190));
+        lc(6, -144, 6, enraged ? Color(255, 60, 40) : Color(255, 220, 60));
+        lc(7, -144, 2.2f, Color(20, 20, 20));
+        lc(40, -128, 2.5f, Color(60, 20, 20));
+        for (int i = 0; i < 3; ++i) lp({{12.f + i * 11, -112}, {16.f + i * 11, -112}, {14.f + i * 11, -105}}, Color(250, 250, 240));
+        for (int i = 0; i < 5; ++i) lp({{-24.f + i * 12, -104.f + i * 4}, {-18.f + i * 12, -104.f + i * 4}, {-21.f + i * 12, -116.f + i * 4}}, Color(120, 25, 30));
+        if (enraged && !ghost) {
+            const float f = std::sin(time * 14.f);
+            lp({{44, -128}, {84 + f * 8, -138}, {70, -126}, {96 + f * 10, -124}, {70, -118}, {84, -112}, {44, -120}},
+               Color(255, 160, 30, 220));
+            lp({{44, -126}, {70, -128}, {62, -122}, {70, -118}, {44, -120}}, Color(255, 230, 120, 230));
+        }
+    }
+
+    void warrior() {
+        lr(-14, -32, 11, 32, Color(55, 60, 85));
+        lr(3, -32, 11, 32, Color(55, 60, 85));
+        lr(-16, -4, 14, 5, Color(90, 70, 50));
+        lr(2, -4, 14, 5, Color(90, 70, 50));
+        lr(-21, -78, 42, 48, Color(62, 105, 200));
+        lr(-21, -36, 42, 5, Color(110, 75, 40));
+        lr(-3, -72, 6, 30, Color(90, 135, 225));
+        lr(-31, -76, 11, 34, Color(62, 105, 200));
+        lr(20, -76, 11, 34, Color(62, 105, 200));
+        lc(-27, -40, 6, Color(240, 200, 160));
+        lc(25, -40, 6, Color(240, 200, 160));
+        lc(0, -92, 15, Color(240, 200, 160));
+        lr(-16, -104, 32, 12, Color(165, 170, 185));
+        lr(-3, -100, 6, 22, Color(165, 170, 185));
+        lp({{0, -120}, {-8, -102}, {8, -102}}, Color(210, 50, 50));
+        lc(-6, -90, 2, Color(30, 30, 30));
+        lc(6, -90, 2, Color(30, 30, 30));
+        lc(-38, -56, 18, Color(205, 170, 60));
+        lc(-38, -56, 12, Color(70, 110, 210));
+        lc(-38, -56, 4, Color(240, 220, 120));
+        lr(35, -118, 7, 76, Color(215, 220, 235));
+        lr(28, -46, 21, 5, Color(220, 180, 60));
+        lr(36, -42, 5, 14, Color(100, 65, 35));
+    }
+
+    void mage() {
+        lp({{-16, -80}, {16, -80}, {28, 0}, {-28, 0}}, Color(125, 75, 205));
+        lr(-28, -6, 56, 6, Color(235, 200, 90));
+        lr(-17, -44, 34, 5, Color(235, 200, 90));
+        lr(-30, -76, 11, 30, Color(105, 60, 185));
+        lr(19, -76, 11, 30, Color(105, 60, 185));
+        lc(0, -92, 14, Color(240, 200, 160));
+        lc(-5, -92, 2, Color(30, 30, 30));
+        lc(5, -92, 2, Color(30, 30, 30));
+        lp({{-8, -84}, {8, -84}, {0, -66}}, Color(235, 235, 240));
+        lr(-26, -106, 52, 7, Color(85, 45, 160));
+        lp({{-17, -105}, {17, -105}, {5, -156}}, Color(95, 52, 175));
+        lc(2, -128, 3.5f, Color(255, 225, 90));
+        lr(37, -126, 5, 126, Color(110, 75, 40));
+        const float p = 0.5f + 0.5f * std::sin(time * 4.f);
+        lc(39.5f, -132, 12 + p * 3, Color(90, 210, 255, 90));
+        lc(39.5f, -132, 8, Color(120, 225, 255));
+        lc(39.5f, -134, 3, Color(240, 255, 255));
+    }
+
+    void healer() {
+        lp({{-16, -80}, {16, -80}, {29, 0}, {-29, 0}}, Color(238, 238, 248));
+        lr(-4, -80, 8, 80, Color(85, 185, 115));
+        lr(-29, -6, 58, 6, Color(85, 185, 115));
+        lr(-30, -76, 11, 30, Color(225, 225, 240));
+        lr(19, -76, 11, 30, Color(225, 225, 240));
+        lc(0, -98, 15, Color(130, 85, 50));
+        lc(0, -92, 13, Color(240, 200, 160));
+        lr(-14, -108, 28, 7, Color(130, 85, 50));
+        lc(-5, -92, 2, Color(30, 30, 30));
+        lc(5, -92, 2, Color(30, 30, 30));
+        lr(-4, -86, 8, 2, Color(190, 90, 90));
+        lr(37, -120, 5, 120, Color(150, 110, 60));
+        const float p = 0.5f + 0.5f * std::sin(time * 3.f);
+        lc(39.5f, -128, 15 + p * 3, Color(110, 240, 150, 70));
+        lr(31, -130, 17, 6, Color(250, 215, 90));
+        lr(36.5f, -139, 6, 22, Color(250, 215, 90));
     }
 
     void drawFigure(const std::string& kind, Vector2f feet, float scale, bool alive, bool enraged, float phase) {
@@ -210,25 +360,14 @@ struct GuiInput::Impl {
         org = feet;
         sc = scale;
         ghost = !alive;
-        const Look look = lookOf(kind, enraged);
-        fillEllipse(feet.x, feet.y + 2, look.w * 0.65f * scale, 8 * scale, Color(0, 0, 0, alive ? 90 : 50));
-        if (enraged && alive) {
-            const float pulse = 0.5f + 0.5f * std::sin(time * 6.f);
-            fillRect(feet.x - look.w / 2 * scale - 8, feet.y - look.h * scale - 8, look.w * scale + 16,
-                     look.h * scale + 16, Color(255, 140, 30, static_cast<std::uint8_t>(60 + 80 * pulse)));
-        }
-        lr(-look.w / 2, -look.h, look.w, look.h, look.color);
-
-        const float ey = -look.h + look.h * 0.2f;
-        const float es = std::max(6.f, look.w * 0.12f);
-        lr(-look.w * 0.25f - es / 2, ey, es, es, Color(250, 250, 250));
-        lr(look.w * 0.25f - es / 2, ey, es, es, Color(250, 250, 250));
-        lr(-look.w * 0.25f, ey + es * 0.3f, es * 0.5f, es * 0.5f, Color(20, 20, 20));
-        lr(look.w * 0.25f, ey + es * 0.3f, es * 0.5f, es * 0.5f, Color(20, 20, 20));
-
-        if (alive)
-            text(look.letter, feet.x, feet.y - look.h * 0.62f * scale - 14 * scale,
-                 static_cast<unsigned>(36 * scale), Color(255, 255, 255, 220), Align::Center, true);
+        fillEllipse(feet.x, feet.y + 2, 40 * scale, 8 * scale, Color(0, 0, 0, alive ? 90 : 50));
+        if (kind == "Goblin") goblin();
+        else if (kind == "Skeleton") skeleton();
+        else if (kind == "Dark Priest") priest();
+        else if (kind == "Dragon") dragon(enraged);
+        else if (kind == "Warrior") warrior();
+        else if (kind == "Mage") mage();
+        else if (kind == "Healer") healer();
         ghost = false;
     }
 
